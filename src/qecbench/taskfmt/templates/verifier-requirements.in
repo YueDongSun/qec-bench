@@ -1,0 +1,3 @@
+# Direct pin for the verifier image. Regenerate with:
+#   uv pip compile --python-version 3.12 --generate-hashes src/qecbench/taskfmt/templates/verifier-requirements.in -o src/qecbench/taskfmt/templates/verifier-requirements.txt
+pytest==9.2.0

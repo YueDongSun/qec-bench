@@ -33,6 +33,7 @@ def create_task(task_id: str, *, root: Path) -> Path:
     (task_dir / "instruction.md").write_text(_instruction(task_id), encoding="utf-8")
     _copy_template("environment.Dockerfile", task_dir / "environment" / "Dockerfile")
     _copy_template("tests.Dockerfile", task_dir / "tests" / "Dockerfile")
+    _copy_template("verifier-requirements.txt", task_dir / "tests" / "requirements.txt")
     _copy_template("test.sh", task_dir / "tests" / "test.sh", executable=True)
     solve = task_dir / "solution" / "solve.sh"
     solve.write_text(_solve_script(), encoding="utf-8")

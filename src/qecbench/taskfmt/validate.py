@@ -12,6 +12,7 @@ from typing import cast
 
 from qecbench.taskfmt.harbor import (
     BASE_PYTHON_IMAGE,
+    PYTEST_PIN,
     SCHEMA_VERSION,
     STACK_PINS,
     TASK_BASE_IMAGE,
@@ -22,6 +23,7 @@ _NUMBER_GROUP = re.compile(r"_([0-9]{3})_")
 _SNAKE = re.compile(r"[a-z][a-z0-9_]*")
 _SPEC_REFERENCE = re.compile(r"spec/[A-Za-z0-9_./-]+#[A-Za-z0-9-]+")
 _FROM = re.compile(r"^FROM\s+(\S+)\s*$")
+_LOCKED_REQUIREMENT = re.compile(r"^([A-Za-z0-9][A-Za-z0-9_.-]*)==([^;\s\\]+)")
 _DIFFICULTIES = frozenset({"easy", "medium", "hard"})
 _STATUSES = frozenset({"draft", "ready"})
 _LEGACY_KEYS = frozenset(
@@ -256,14 +258,48 @@ def _check_agent_dockerfile(task_dir: Path) -> None:
             )
 
 
+def _locked_requirement_names(text: str, label: str) -> set[str]:
+    pins: set[str] = set()
+    saw_hash = False
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line == "" or line.startswith("#"):
+            continue
+        if line.startswith("--hash="):
+            saw_hash = True
+            continue
+        if line.endswith("\\"):
+            line = line[:-1].strip()
+        match = _LOCKED_REQUIREMENT.match(line)
+        if match is None:
+            raise TaskFormatError(f"{label}: unpinned requirement line {raw!r}")
+        pins.add(f"{match.group(1)}=={match.group(2)}")
+    if not saw_hash:
+        raise TaskFormatError(f"{label}: requirements lock has no hashes")
+    if not pins:
+        raise TaskFormatError(f"{label}: requirements lock is empty")
+    return pins
+
+
 def _check_verifier_dockerfile(task_dir: Path) -> None:
     relative = "tests/Dockerfile"
     _check_task_dockerfile(task_dir, relative)
     text = (task_dir / relative).read_text(encoding="utf-8")
-    if "pytest==" not in text:
-        raise TaskFormatError(f"{task_dir.name}: tests/Dockerfile must pin pytest==")
+    if "--require-hashes" not in text or "requirements.txt" not in text:
+        raise TaskFormatError(
+            f"{task_dir.name}: tests/Dockerfile must install requirements.txt with --require-hashes"
+        )
     if "COPY . /tests/" not in text:
         raise TaskFormatError(f"{task_dir.name}: tests/Dockerfile must copy tests to /tests/")
+    requirements = task_dir / "tests" / "requirements.txt"
+    if not requirements.is_file():
+        raise TaskFormatError(f"{task_dir.name}: missing tests/requirements.txt")
+    locked = _locked_requirement_names(
+        requirements.read_text(encoding="utf-8"),
+        f"{task_dir.name}: tests/requirements.txt",
+    )
+    if PYTEST_PIN not in locked:
+        raise TaskFormatError(f"{task_dir.name}: tests/requirements.txt must pin {PYTEST_PIN}")
 
 
 def _check_test_script(task_dir: Path) -> None:
@@ -290,7 +326,7 @@ def validate_task_dir(task_dir: Path) -> TaskSpec:
 
 
 def check_task_base(root: Path) -> None:
-    """Check the shared task image pins Stim, PyMatching, mitiq, and cirq-core."""
+    """Check the shared task image installs a hashed lock of the QEC stack."""
     path = root / "docker" / "task_base" / "Dockerfile"
     if not path.is_file():
         raise TaskFormatError(f"missing {path}")
@@ -300,13 +336,24 @@ def check_task_base(root: Path) -> None:
         raise TaskFormatError(f"task base image must be {BASE_PYTHON_IMAGE}")
     if UV_IMAGE not in text:
         raise TaskFormatError(f"task base image must copy uv from {UV_IMAGE}")
-    for pin in STACK_PINS:
-        if pin not in text:
-            raise TaskFormatError(f"task base image is missing {pin}")
+    if "--require-hashes" not in text or "docker/task_base/requirements.txt" not in text:
+        raise TaskFormatError(
+            "task base image must install docker/task_base/requirements.txt with --require-hashes"
+        )
     if "uv pip install --system --no-deps ." not in text:
         raise TaskFormatError("task base image must install qecbench with --no-deps")
     if "import stim, pymatching, mitiq, qecbench" not in text:
         raise TaskFormatError("task base image must import the stack and qecbench")
+    requirements = root / "docker" / "task_base" / "requirements.txt"
+    if not requirements.is_file():
+        raise TaskFormatError(f"missing {requirements}")
+    locked = _locked_requirement_names(
+        requirements.read_text(encoding="utf-8"),
+        "docker/task_base/requirements.txt",
+    )
+    for pin in STACK_PINS:
+        if pin not in locked:
+            raise TaskFormatError(f"task image lock is missing {pin}")
 
 
 def task_dirs(root: Path) -> list[Path]:

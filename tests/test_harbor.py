@@ -29,8 +29,10 @@ def test_task_base_image_records_the_stack() -> None:
     check_task_base(repo_root())
     text = (repo_root() / "docker" / "task_base" / "Dockerfile").read_text(encoding="utf-8")
     assert text.startswith(f"FROM {BASE_PYTHON_IMAGE}\n")
+    assert "--require-hashes" in text
+    locked = (repo_root() / "docker" / "task_base" / "requirements.txt").read_text(encoding="utf-8")
     for pin in STACK_PINS:
-        assert pin in text
+        assert pin in locked
 
 
 def test_smoke_task_uses_shared_templates() -> None:
@@ -45,7 +47,10 @@ def test_smoke_task_uses_shared_templates() -> None:
     assert (task / "tests" / "test.sh").read_text(encoding="utf-8") == (
         templates / "test.sh"
     ).read_text(encoding="utf-8")
-    assert PYTEST_PIN in (task / "tests" / "Dockerfile").read_text(encoding="utf-8")
+    assert (task / "tests" / "requirements.txt").read_text(encoding="utf-8") == (
+        templates / "verifier-requirements.txt"
+    ).read_text(encoding="utf-8")
+    assert PYTEST_PIN in (task / "tests" / "requirements.txt").read_text(encoding="utf-8")
 
 
 def test_pytest_pin_matches_the_dev_group() -> None:

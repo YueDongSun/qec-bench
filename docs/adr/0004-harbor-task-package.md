@@ -52,15 +52,19 @@ docker build -f docker/task_base/Dockerfile -t qecbench-task-base:0.0.0 .
 ```
 
 The image's Python base is `python:3.12.12-slim-bookworm`. It installs
-`stim==1.16.0`, `pymatching==2.4.0`, `mitiq==1.1.0`, and `cirq-core==1.6.1`,
-then this package. Those are engineering pins, not physical constants. They
-are the versions already recorded for this repository, and each release
-accepts Python 3.12. `cirq-core` is mitiq's frontend. qiskit is not installed.
-mitiq is GPL-3.0 and is installed in the image; it is not vendored.
-Transitive image dependencies are resolved when the image is built. The uv
-binary is copied from `ghcr.io/astral-sh/uv:0.9.7`, the tag in Harbor's
-current task template. The agent Dockerfile must not copy `tests/test.sh`,
-`tests/test_outputs.py`, or `solution/solve.sh`.
+`docker/task_base/requirements.txt` with `uv pip install --require-hashes`,
+then this package. That file is a hashed lock. Its direct pins are
+`stim==1.16.0`, `pymatching==2.4.0`, `mitiq==1.1.0`, and `cirq-core==1.6.1`.
+Every transitive package in the lock is an exact version with hashes, so a
+rebuild does not resolve them again. Those direct pins are engineering pins,
+not physical constants. They are the versions already recorded for this
+repository, and each release accepts Python 3.12. `cirq-core` is mitiq's
+frontend. qiskit is not installed. mitiq is GPL-3.0 and is installed in the
+image; it is not vendored. The verifier image installs
+`tests/requirements.txt` the same way. That lock pins `pytest==9.2.0` and
+its dependencies. The uv binary is copied from `ghcr.io/astral-sh/uv:0.9.7`,
+the tag in Harbor's current task template. The agent Dockerfile must not
+copy `tests/test.sh`, `tests/test_outputs.py`, or `solution/solve.sh`.
 
 The host runner still sets `TASK_OUTPUT_DIR` as a stand-in for `/app`.
 `qecbench.taskfmt.harbor.output_json_path` reads that variable when it is
