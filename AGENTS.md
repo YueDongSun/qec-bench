@@ -32,6 +32,8 @@ spec/{SCIENCE,TASKS,TOLERANCES,SOURCES}.md
 docs/adr/0001-record-architecture-decisions.md
 docs/adr/0002-task-format.md
 docs/adr/0003-tooling.md
+docs/adr/0004-harbor-task-package.md
+docker/task_base/Dockerfile
 src/qecbench/{reference,verify,taskfmt}/
 tasks/<task_id>/
 tests/  tools/  data/gold/  notebooks/
@@ -42,12 +44,16 @@ tests/  tools/  data/gold/  notebooks/
 
 ## 3. Task format
 
-See `docs/adr/0002-task-format.md`. Short version:
+See `docs/adr/0002-task-format.md` and `docs/adr/0004-harbor-task-package.md`.
+Short version:
 
-- `tasks/<family>_<nnn>_<slug>/` with `task.toml`, `instruction.md`,
-  `environment/Dockerfile`, `solution/solve.sh`, `tests/test_outputs.py`.
+- `tasks/<family>_<nnn>_<slug>/` with Harbor `task.toml`
+  (`schema_version = "1.4"`), `instruction.md`, `environment/Dockerfile`,
+  `solution/solve.sh`, `tests/test.sh`, `tests/test_outputs.py`, and
+  `tests/Dockerfile`.
 - The instruction has no hidden-test details and no answers.
-- The Dockerfile pins the base image. No network at test time.
+- The task image is `qecbench-task-base:0.0.0`, built from
+  `docker/task_base/Dockerfile`. No network at test time.
 - The verifier is deterministic and seeded. Numeric checks for a `ready` task
   load tolerances from `spec/TOLERANCES.md` by name. No hard-coded magic
   numbers.
@@ -164,10 +170,9 @@ unavailable, the local output decides.
 
 M0 is the layout, the three hook layers, ADRs 0001–0003, the `spec/` skeleton
 (headings and `TODO(owner)` only), `tools/new_task.py`, `make validate`, and
-the format demo `example_000_smoke`. The owner reviews the pull request
-`chore(tooling): M0 scaffold` and is the one who merges it.
+the format demo `example_000_smoke`. It landed in pull request #2.
 
-M1 engineering (not started): reference-solver scaffolding, verifier helpers
-beyond the named-tolerance loader, and a Docker base image. Each of those is
-blocked on the spec sections listed in `PROGRESS.md`. Do not invent the
-missing science in order to start them.
+M1 engineering: the Harbor task package and the task image baseline are in
+`docs/adr/0004-harbor-task-package.md`. Reference-solver scaffolding and
+verifier helpers beyond the reward file remain blocked on the spec sections
+listed in `PROGRESS.md`. Do not invent the missing science.
