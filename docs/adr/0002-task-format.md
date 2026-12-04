@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted
+Accepted. Field placement, the verifier entrypoint, and the task image are
+amended by [0004](0004-harbor-task-package.md). Where they differ, 0004
+wins.
 
 ## Context
 

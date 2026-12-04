@@ -7,15 +7,10 @@ import pytest
 
 from qecbench.reference.smoke import FORMAT_DEMO_TOKEN, payload
 from qecbench.repo import repo_root
+from qecbench.taskfmt.harbor import BASE_PYTHON_IMAGE, DEFAULT_RUN_SEC, TASK_BASE_IMAGE
 from qecbench.taskfmt.run import run_task
 from qecbench.taskfmt.scaffold import create_task
-from qecbench.taskfmt.validate import (
-    BASE_IMAGE,
-    DEFAULT_RUN_SEC,
-    TaskFormatError,
-    parse_task_id,
-    validate_task_dir,
-)
+from qecbench.taskfmt.validate import TaskFormatError, parse_task_id, validate_task_dir
 
 
 def test_task_id_grammar() -> None:
@@ -37,7 +32,9 @@ def test_format_demo_structure() -> None:
     assert spec.family == "example"
     assert spec.run_sec == DEFAULT_RUN_SEC
     dockerfile = (task_dir / "environment" / "Dockerfile").read_text(encoding="utf-8")
-    assert dockerfile.startswith(f"FROM {BASE_IMAGE}\n")
+    assert dockerfile.startswith(f"FROM {TASK_BASE_IMAGE}\n")
+    base = (repo_root() / "docker" / "task_base" / "Dockerfile").read_text(encoding="utf-8")
+    assert base.startswith(f"FROM {BASE_PYTHON_IMAGE}\n")
     assert payload() == {"demo_token": FORMAT_DEMO_TOKEN}
 
 

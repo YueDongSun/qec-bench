@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+.cursor
+.claude
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.egg-info
+tasks
+tests
+notebooks
+data
+dist
+build

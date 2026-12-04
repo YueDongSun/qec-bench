@@ -1,4 +1,6 @@
-FROM python:3.12.12-slim-bookworm
+FROM qecbench-task-base:0.0.0
 
-# Format-demo base image. The tag is pinned. No extra packages.
-# Test-time network stays disabled once the Docker runner exists.
+# Agent image. Hidden tests are not copied here.
+# Build the base from the repository root before Harbor builds this task:
+#   docker build -f docker/task_base/Dockerfile -t qecbench-task-base:0.0.0 .
+WORKDIR /app

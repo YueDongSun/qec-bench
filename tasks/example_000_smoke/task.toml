@@ -1,4 +1,16 @@
-# Format demo. Not a scientific task. See docs/adr/0002-task-format.md.
+# Format demo. Not a scientific task. See docs/adr/0004-harbor-task-package.md.
+schema_version = "1.4"
+
+artifacts = ["/app/output.json"]
+
+[task]
+name = "qecbench/example_000_smoke"
+version = "0.0.0"
+description = "Harness smoke task. Not a scientific quantum-error-correction problem."
+authors = [{ name = "qecbench" }]
+keywords = ["harness", "format-demo"]
+
+[metadata]
 id = "example_000_smoke"
 family = "example"
 difficulty = "easy"
@@ -7,5 +19,18 @@ author = "qecbench"
 status = "draft"
 format_demo = true
 
-[timeouts]
-run_sec = 30
+[verifier]
+timeout_sec = 30
+environment_mode = "separate"
+network_mode = "no-network"
+
+[verifier.environment]
+network_mode = "no-network"
+
+[agent]
+timeout_sec = 30
+
+[environment]
+build_timeout_sec = 600
+network_mode = "no-network"
+workdir = "/app"

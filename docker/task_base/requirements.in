@@ -1,0 +1,7 @@
+# Direct pins for the task image. Not physical constants.
+# Regenerate the hashed lock with:
+#   uv pip compile --python-version 3.12 --generate-hashes docker/task_base/requirements.in -o docker/task_base/requirements.txt
+stim==1.16.0
+pymatching==2.4.0
+mitiq==1.1.0
+cirq-core==1.6.1
